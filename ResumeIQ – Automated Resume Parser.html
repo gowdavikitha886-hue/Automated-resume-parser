@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ResumeIQ – Automated Resume Parser</title>
+<meta name="claude:search" content="ResumeIQ is an automated resume parser. Upload PDF, DOCX or TXT resumes, extract name, email, phone, skills and education, review them, and save to a searchable candidate database. Dashboard with skill analytics and CSV export. Indigo and teal professional ATS-style UI.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+:root{--bg:#f5f6fb;--card:#fff;--ink:#1b1f3b;--mut:#6b7094;--line:#e4e6f2;--pri:#4f46e5;--pri2:#3730a3;--acc:#0d9488;--chip:#eef0ff;--chipt:#4338ca;--dan:#dc2626;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1226;--card:#181c36;--ink:#eceefb;--mut:#9aa0c7;--line:#2a2f55;--pri:#818cf8;--pri2:#a5b4fc;--acc:#2dd4bf;--chip:#252a55;--chipt:#c7d2fe;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1226;--card:#181c36;--ink:#eceefb;--mut:#9aa0c7;--line:#2a2f55;--pri:#818cf8;--pri2:#a5b4fc;--acc:#2dd4bf;--chip:#252a55;--chipt:#c7d2fe;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:linear-gradient(120deg,#312e81,#4f46e5 55%,#0d9488);color:#fff;padding:18px 24px}
+.top{max-width:1180px;margin:auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px;letter-spacing:-.3px;display:flex;gap:10px;align-items:center}
+.logo i{width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.2);display:grid;place-items:center;font-style:normal}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{background:transparent;border:0;color:#e0e3ff;padding:8px 14px;border-radius:8px;font:600 14px inherit;cursor:pointer}
+nav button.on,nav button:hover{background:rgba(255,255,255,.18);color:#fff}
+main{max-width:1180px;margin:24px auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 2px 10px rgba(30,30,80,.05)}
+h2{margin:0 0 4px;font-size:22px;letter-spacing:-.3px}h3{margin:0 0 12px;font-size:16px}
+.sub{color:var(--mut);margin:0 0 18px}
+.grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.stat b{display:block;font-size:30px;color:var(--pri)}.stat span{color:var(--mut);font-size:13px}
+.drop{border:2px dashed var(--pri);border-radius:14px;padding:44px 20px;text-align:center;background:var(--chip);cursor:pointer;transition:.2s}
+.drop.over,.drop:hover{background:var(--card);transform:translateY(-2px)}
+.drop b{font-size:17px}.drop p{color:var(--mut);margin:6px 0 0}
+.btn{background:var(--pri);color:#fff;border:0;padding:10px 18px;border-radius:9px;font:600 14px inherit;cursor:pointer}
+.btn:hover{filter:brightness(1.1)}.btn.ghost{background:transparent;color:var(--pri);border:1px solid var(--line)}.btn.red{background:var(--dan)}
+.btn.sm{padding:6px 11px;font-size:13px}
+label{display:block;font-weight:600;font-size:13px;margin:12px 0 5px}
+input,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus,textarea:focus{outline:2px solid var(--pri);border-color:transparent}
+.chip{display:inline-block;background:var(--chip);color:var(--chipt);padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;margin:2px 3px 2px 0}
+.chip.t{background:rgba(13,148,136,.14);color:var(--acc)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:760px}
+th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);padding:10px;border-bottom:1px solid var(--line)}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+tr:hover td{background:var(--bg)}
+.bar{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13px}.bar em{width:110px;font-style:normal}
+.bar div{flex:1;background:var(--chip);border-radius:6px;height:12px;overflow:hidden}.bar div i{display:block;height:100%;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.row input{flex:1;min-width:220px}
+.hide{display:none}.empty{text-align:center;color:var(--mut);padding:36px}
+pre{background:#14172e;color:#d7dbff;padding:16px;border-radius:10px;overflow-x:auto;font-size:12.5px}
+#toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));right:20px;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;opacity:0;transform:translateY(10px);transition:.3s;pointer-events:none}
+#toast.show{opacity:1;transform:none}
+.modal{position:fixed;inset:0;background:rgba(10,10,30,.6);display:grid;place-items:center;padding:16px;z-index:9}
+.modal .card{max-width:620px;width:100%;max-height:88vh;overflow:auto}
+.spin{display:inline-block;width:16px;height:16px;border:3px solid var(--line);border-top-color:var(--pri);border-radius:50%;animation:s .7s linear infinite;vertical-align:middle;margin-right:8px}@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header><div class="top">
+<div class="logo"><i>◎</i>ResumeIQ</div>
+<nav id="nav"><button data-t="dash" class="on">Dashboard</button><button data-t="up">Parse Resume</button><button data-t="list">Candidates</button><button data-t="arch">Architecture</button></nav>
+</div></header>
+<main>
+<section id="dash"></section>
+<section id="up" class="hide">
+<div class="card"><h2>Parse a resume</h2><p class="sub">Upload a PDF, DOCX or TXT file. Details are extracted automatically; review them before saving.</p>
+<div class="drop" id="drop"><b>Drop resumes here or click to browse</b><p>PDF · DOCX · TXT — processed locally in your browser</p></div>
+<input type="file" id="file" accept=".pdf,.docx,.txt" multiple class="hide">
+<p id="status" class="sub" style="margin-top:14px"></p>
+<button class="btn ghost" id="manual">+ Enter student details manually</button></div>
+</section>
+<section id="list" class="hide"><div class="card"><h2>Candidate database</h2><p class="sub">Search by name, skill, education, or combine terms with commas (e.g. python, flask).</p>
+<div class="row"><input id="q" placeholder="Search candidates…"><button class="btn ghost" id="csv">Export CSV</button></div>
+<div class="tw"><table><thead><tr><th>Candidate</th><th>Contact</th><th>Skills</th><th>Education</th><th>Exp</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></div></section>
+<section id="arch" class="hide"><div class="grid g2">
+<div class="card"><h3>Pipeline</h3><p class="sub">Upload → Text extraction (pdf.js / mammoth) → NLP rules (regex + skill taxonomy) → Review form → Database → Search &amp; analytics.</p>
+<p class="sub"><b>Design system (Figma tokens):</b> Indigo #4F46E5 primary, Teal #0D9488 accent, 14px card radius, Inter 15/24, 8-pt spacing, light and dark themes.</p>
+<p class="sub"><b>This demo</b> runs fully in the browser with IndexedDB as the datastore. A single HTML file can't host Flask or PostgreSQL, so the production equivalents are shown alongside.</p></div>
+<div class="card"><h3>PostgreSQL schema</h3><pre>CREATE TABLE candidates (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT UNIQUE,
+  phone TEXT,
+  education TEXT,
+  skills TEXT[],
+  experience_years INT DEFAULT 0,
+  links TEXT,
+  created_at TIMESTAMP DEFAULT now()
+);
+CREATE INDEX idx_skills ON candidates USING GIN(skills);</pre></div>
+<div class="card" style="grid-column:1/-1"><h3>Flask + spaCy + pdfplumber backend</h3><pre>import pdfplumber, spacy, re, psycopg2
+from flask import Flask, request, jsonify
+app = Flask(__name__); nlp = spacy.load("en_core_web_sm")
+
+@app.post("/api/parse")
+def parse():
+    with pdfplumber.open(request.files["resume"]) as pdf:
+        text = "\n".join(p.extract_text() or "" for p in pdf.pages)
+    doc = nlp(text)
+    name = next((e.text for e in doc.ents if e.label_ == "PERSON"), "")
+    email = re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", text)
+    skills = [s for s in SKILLS if s.lower() in text.lower()]
+    cur = conn.cursor()
+    cur.execute("INSERT INTO candidates(name,email,skills) VALUES(%s,%s,%s)",
+                (name, email and email.group(), skills))
+    conn.commit()
+    return jsonify(name=name, email=email and email.group(), skills=skills)
+
+@app.get("/api/search")
+def search():
+    skill = request.args["skill"]
+    cur.execute("SELECT * FROM candidates WHERE %s = ANY(skills)", (skill,))
+    return jsonify(cur.fetchall())</pre></div></div></section>
+</main>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SK={Languages:['python','java','javascript','typescript','c++','c#','c','go','rust','kotlin','swift','php','ruby','r','sql','matlab','html','css','bash'],
+Frameworks:['flask','django','fastapi','react','angular','vue','node.js','express','spring boot','tailwind','bootstrap','next.js'],
+'Data & ML':['machine learning','deep learning','nlp','spacy','tensorflow','pytorch','scikit-learn','pandas','numpy','opencv','keras','power bi','tableau','data analysis','computer vision'],
+Databases:['postgresql','mysql','mongodb','sqlite','redis','firebase','oracle'],
+'Cloud & DevOps':['aws','azure','gcp','docker','kubernetes','git','github','jenkins','linux','ci/cd'],
+Tools:['figma','jira','postman','vs code','excel','rest api','agile']};
+const CAT={};Object.entries(SK).forEach(([c,a])=>a.forEach(s=>CAT[s]=c));
+const rx=s=>new RegExp('(^|[^a-z0-9+#.])'+s.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')+'($|[^a-z0-9+#])','i');
+let mem=[],db=null;
+const open=()=>new Promise(r=>{try{const q=indexedDB.open('resumeiq',1);q.onupgradeneeded=()=>q.result.createObjectStore('c',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>{db=q.result;r()};q.onerror=()=>r()}catch(e){r()}});
+const tx=(m,f)=>new Promise(r=>{if(!db)return r(null);try{const rq=f(db.transaction('c',m).objectStore('c'));rq.onsuccess=()=>r(rq.result);rq.onerror=()=>r(null)}catch(e){r(null)}});
+const all=async()=>db?(await tx('readonly',s=>s.getAll()))||[]:mem;
+const put=async o=>{if(db)await tx('readwrite',s=>s.put(o));else{o.id=o.id||Date.now();mem=mem.filter(x=>x.id!==o.id).concat(o)}};
+const del=async id=>{if(db)await tx('readwrite',s=>s.delete(id));else mem=mem.filter(x=>x.id!==id)};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
+function show(t){document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hide',s.id!==t));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='dash')dash();if(t==='list')list()}
+$('#nav').onclick=e=>e.target.dataset.t&&show(e.target.dataset.t);
+async function dash(){const d=await all(),cnt={};d.forEach(c=>c.skills.forEach(s=>cnt[s]=(cnt[s]||0)+1));
+const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,8),mx=top[0]?top[0][1]:1,avg=d.length?(d.reduce((a,c)=>a+(+c.exp||0),0)/d.length).toFixed(1):0;
+$('#dash').innerHTML=`<h2>Recruitment dashboard</h2><p class="sub">Live overview of your parsed candidate pool.</p>
+<div class="grid g4"><div class="card stat"><b>${d.length}</b><span>Candidates parsed</span></div><div class="card stat"><b>${Object.keys(cnt).length}</b><span>Unique skills</span></div><div class="card stat"><b>${avg}</b><span>Avg. experience (yrs)</span></div><div class="card stat"><b>${d.filter(c=>c.email).length}</b><span>With contact email</span></div></div>
+<div class="card" style="margin-top:16px"><h3>Top skills in database</h3>${top.length?top.map(([s,n])=>`<div class="bar"><em>${esc(s)}</em><div><i style="width:${n/mx*100}%"></i></div><b>${n}</b></div>`).join(''):'<div class="empty">No data yet. Upload a resume to get started.</div>'}</div>
+<p style="margin-top:16px"><button class="btn" onclick="show('up')">Parse a resume →</button></p>`}
+async function list(){const d=(await all()).sort((a,b)=>b.id-a.id),terms=$('#q').value.toLowerCase().split(',').map(s=>s.trim()).filter(Boolean);
+const f=d.filter(c=>{const h=(c.name+' '+c.email+' '+c.education+' '+c.skills.join(' ')).toLowerCase();return terms.every(t=>h.includes(t))});
+$('#rows').innerHTML=f.length?f.map(c=>`<tr><td><b>${esc(c.name)}</b><br><small style="color:var(--mut)">${new Date(c.at).toLocaleDateString()}</small></td><td>${esc(c.email)}<br>${esc(c.phone)}</td><td>${c.skills.slice(0,6).map(s=>`<span class="chip">${esc(s)}</span>`).join('')}${c.skills.length>6?`<span class="chip t">+${c.skills.length-6}</span>`:''}</td><td>${esc((c.education||'').split('\n')[0])}</td><td>${c.exp||0}y</td><td><button class="btn sm ghost" onclick="edit(${c.id})">Edit</button> <button class="btn sm red" onclick="rm(${c.id})">Delete</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty">No candidates found.</td></tr>'}
+$('#q').oninput=list;
+async function rm(id){await del(id);toast('Candidate deleted');list()}
+async function edit(id){form((await all()).find(c=>c.id===id))}
+$('#csv').onclick=async()=>{const d=await all();const r=[['Name','Email','Phone','Education','Skills','Experience','Links']].concat(d.map(c=>[c.name,c.email,c.phone,(c.education||'').replace(/\n/g,' | '),c.skills.join('; '),c.exp,c.links]));
+const b=new Blob([r.map(x=>x.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='candidates.csv';a.click()};
+async function readText(f){const ext=f.name.split('.').pop().toLowerCase();
+if(ext==='pdf'){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const p=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let out='';
+for(let i=1;i<=p.numPages;i++){const c=await(await p.getPage(i)).getTextContent();let y=null;c.items.forEach(it=>{const ny=it.transform[5];if(y!==null&&Math.abs(ny-y)>3)out+='\n';else if(y!==null)out+=' ';out+=it.str;y=ny});out+='\n'}return out}
+if(ext==='docx')return(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;
+return f.text()}
+function parse(t){const L=t.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),low=t.toLowerCase();
+const bad=/resume|curriculum|vitae|profile|summary|objective|contact|education|skills/i;
+const name=L.slice(0,10).find(l=>!bad.test(l)&&/^[A-Za-z][A-Za-z.'-]+(\s+[A-Za-z][A-Za-z.'-]+){1,3}$/.test(l))||'';
+const email=(t.match(/[\w.+-]+@[\w-]+\.[\w.-]+/)||[''])[0],phone=(t.match(/(\+?\d{1,3}[\s-]?)?(\(?\d{3,5}\)?[\s-]?)?\d{3,5}[\s-]?\d{4,5}/g)||[]).find(p=>p.replace(/\D/g,'').length>=10)||'';
+const skills=Object.values(SK).flat().filter(s=>rx(s).test(low));
+const edu=[...new Set(L.filter(l=>/b\.?\s?tech|\bb\.?e\b|m\.?tech|b\.?sc|m\.?sc|\bbca\b|\bmca\b|\bmba\b|bachelor|master|ph\.?d|diploma|university|institute|college|cgpa|gpa/i.test(l)&&l.length<140))].slice(0,4).join('\n');
+const exp=(t.match(/(\d{1,2})\+?\s*(?:years|yrs)/i)||[0,0])[1],links=(t.match(/(?:https?:\/\/)?(?:www\.)?(?:linkedin\.com|github\.com)\/[\w\-\/.]+/gi)||[]).join(', ');
+return{name,email,phone:phone.trim(),skills,education:edu,exp:+exp,links}}
+function form(c){const m=document.createElement('div');m.className='modal';
+m.innerHTML=`<div class="card"><h2>${c.id?'Edit':'Review'} candidate</h2><p class="sub">Verify extracted details, then save to the database.</p>
+<label>Full name</label><input id="f_n" value="${esc(c.name)}"><label>Email</label><input id="f_e" value="${esc(c.email)}"><label>Phone</label><input id="f_p" value="${esc(c.phone)}">
+<label>Education (one per line)</label><textarea id="f_ed" rows="3">${esc(c.education)}</textarea><label>Skills (comma separated)</label><input id="f_s" value="${esc(c.skills.join(', '))}">
+<label>Experience (years)</label><input id="f_x" type="number" min="0" value="${c.exp||0}"><label>Links</label><input id="f_l" value="${esc(c.links)}">
+<div style="margin-top:12px">${c.skills.map(s=>`<span class="chip t">${esc(CAT[s]||'Other')}</span>`).filter((v,i,a)=>a.indexOf(v)===i).join('')}</div>
+<p id="err" style="color:var(--dan);margin:8px 0 0"></p><div class="row" style="margin:16px 0 0;justify-content:flex-end"><button class="btn ghost" id="x">Cancel</button><button class="btn" id="ok">Save to database</button></div></div>`;
+document.body.appendChild(m);$('#x').onclick=()=>m.remove();
+$('#ok').onclick=async()=>{const n=$('#f_n').value.trim(),e=$('#f_e').value.trim();if(!n){$('#err').textContent='Name is required.';return}
+if(e&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){$('#err').textContent='Enter a valid email.';return}
+const dup=(await all()).find(x=>e&&x.email===e&&x.id!==c.id);if(dup){$('#err').textContent='A candidate with this email already exists.';return}
+const o={...c,name:n,email:e,phone:$('#f_p').value.trim(),education:$('#f_ed').value.trim(),skills:$('#f_s').value.split(',').map(s=>s.trim()).filter(Boolean),exp:+$('#f_x').value||0,links:$('#f_l').value.trim(),at:c.at||Date.now()};
+if(!o.id)delete o.id;await put(o);m.remove();toast('Saved to database ✓');show('list')}}
+async function handle(files){for(const f of files){$('#status').innerHTML=`<span class="spin"></span>Parsing ${esc(f.name)}…`;
+try{const t=await readText(f);if(t.trim().length<20)throw Error('No readable text found (scanned PDF?)');$('#status').textContent='';form(parse(t))}catch(e){$('#status').textContent='Could not parse '+f.name+': '+e.message}}}
+const dz=$('#drop');dz.onclick=()=>$('#file').click();$('#file').onchange=e=>handle(e.target.files);
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');handle(e.dataTransfer.files)};
+$('#manual').onclick=()=>form({name:'',email:'',phone:'',education:'',skills:[],exp:0,links:''});
+open().then(dash);
+</script>
+</body>
+</html>
